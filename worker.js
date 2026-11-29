@@ -4,6 +4,8 @@ import wasm from "@resvg/resvg-wasm/index_bg.wasm?module";
 let wasmReady;
 let cachedBoldFont = null;
 
+const THEME_COLOR = "#FFE5A5";
+
 const ALLOWED_AVATAR_HOSTS = new Set([
   "cdn.discordapp.com",
   "media.discordapp.net"
