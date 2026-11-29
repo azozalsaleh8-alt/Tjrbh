@@ -5,6 +5,7 @@ let wasmReady;
 
 const ACCENT = "#FFE5A5";
 const CARD_BG = "#0B0B0B";
+const BAR_BG = "#292929";
 
 const FONT_URLS = {
   english: [
@@ -35,7 +36,9 @@ function escapeXml(value) {
 }
 
 function parseIntSafe(value, fallback) {
-  if (value === null || value === "") return fallback;
+  if (value === null || value === "") {
+    return fallback;
+  }
 
   const n = Number(value);
 
@@ -317,26 +320,29 @@ export default {
       );
 
       const level = parseIntSafe(
-        p.get("level"), 3
+        p.get("level"), 1
       );
 
       const xp = parseIntSafe(
-        p.get("xp"), 168
+        p.get("xp"), 0
       );
 
       const required = Math.max(
         1,
-        parseIntSafe(p.get("required"), 295)
+        parseIntSafe(p.get("required"), 100)
       );
 
-      const rank = parseIntSafe(
-        p.get("rank"), 6
+      const progress = Math.min(
+        1,
+        xp / required
+      );
+
+      const percentage = Math.floor(
+        progress * 100
       );
 
       const progressWidth =
-        Math.round(
-          700 * Math.min(1, xp / required) * 100
-        ) / 100;
+        Math.round(700 * progress * 100) / 100;
 
       const avatar = await loadAvatar(
         p.get("avatar")
@@ -350,9 +356,13 @@ export default {
 
       if (p.get("debug") === "1") {
         return Response.json({
-          version: "3.0",
+          version: "4.0",
           nickname,
           username: rawUsername,
+          level,
+          xp,
+          required,
+          percentage,
           avatar: avatar.status,
           fonts: {
             english: englishFont.length,
@@ -442,32 +452,23 @@ export default {
             fill="#999999">@${username}</text>
 
           <text
-            x="785"
-            y="155"
-            font-size="17"
-            fill="#AAAAAA"
-            text-anchor="middle">RANK</text>
-
-          <text
-            x="785"
+            x="260"
             y="193"
-            font-size="36"
-            fill="${ACCENT}"
-            text-anchor="middle">#${rank}</text>
+            font-size="28"
+            fill="#FFFFFF">LEVEL :</text>
 
           <text
-            x="920"
-            y="155"
-            font-size="17"
-            fill="#AAAAAA"
-            text-anchor="middle">LEVEL</text>
-
-          <text
-            x="920"
+            x="380"
             y="193"
-            font-size="36"
-            fill="${ACCENT}"
-            text-anchor="middle">${level}</text>
+            font-size="32"
+            fill="${ACCENT}">${level}</text>
+
+          <text
+            x="960"
+            y="193"
+            font-size="24"
+            fill="#AAAAAA"
+            text-anchor="end">${xp} / ${required} XP</text>
 
           <rect
             x="260"
@@ -475,30 +476,38 @@ export default {
             width="700"
             height="36"
             rx="18"
-            fill="#292929"/>
+            fill="${BAR_BG}"/>
 
-          <rect
-            x="260"
-            y="220"
-            width="${progressWidth}"
-            height="36"
-            rx="18"
-            fill="${ACCENT}"/>
+          ${
+            progressWidth > 0
+              ? `<rect
+                  x="260"
+                  y="220"
+                  width="${progressWidth}"
+                  height="36"
+                  rx="18"
+                  fill="${ACCENT}"/>`
+              : ""
+          }
 
           <text
             x="610"
-            y="244"
-            font-size="18"
+            y="245"
+            font-size="22"
             fill="#FFFFFF"
-            text-anchor="middle">${xp} / ${required} XP</text>
+            text-anchor="middle">${percentage}%</text>
 
-          <text
-            x="610"
-            y="244"
-            font-size="18"
-            fill="#0B0B0B"
-            text-anchor="middle"
-            clip-path="url(#progress)">${xp} / ${required} XP</text>
+          ${
+            progressWidth > 0
+              ? `<text
+                  x="610"
+                  y="245"
+                  font-size="22"
+                  fill="${CARD_BG}"
+                  text-anchor="middle"
+                  clip-path="url(#progress)">${percentage}%</text>`
+              : ""
+          }
 
         </g>
 
@@ -534,7 +543,7 @@ export default {
           "Content-Type": "image/png",
           "Cache-Control": "no-store",
           "X-Avatar-Status": avatar.status,
-          "X-Rank-Version": "3.0"
+          "X-Rank-Version": "4.0"
         }
       });
 
@@ -552,6 +561,7 @@ export default {
   }
 };
 
-// Rank API v3.0
-// Arabic & English Support
+// Rank API v4.0
 // Pastel Gold Edition
+// Arabic & English Support
+// Percentage Progress Bar
