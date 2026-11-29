@@ -4,9 +4,14 @@ import wasm from "@resvg/resvg-wasm/index_bg.wasm?module";
 let wasmReady;
 let cachedBoldFont = null;
 
-// Rank Card Colors
-const THEME_COLOR = "#FFE5A5";
-const BACKGROUND_COLOR = "#0B0B0B";
+const ACCENT = "#FFE5A5";
+const CARD_BG = "#0B0B0B";
+const CARD_STROKE = "#FFE5A5";
+const AVATAR_BG = "#171717";
+const SUBTEXT = "#999999";
+const LABEL = "#AAAAAA";
+const BAR_BG = "#292929";
+const TEXT = "#FFFFFF";
 
 const ALLOWED_AVATAR_HOSTS = new Set([
   "cdn.discordapp.com",
@@ -34,24 +39,17 @@ function escapeXml(value) {
 function parsePositiveInt(raw, fallback) {
   if (raw === null || raw === "") return fallback;
   const n = Number(raw);
-  return Number.isFinite(n)
-    ? Math.max(0, Math.floor(n))
-    : fallback;
+  return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : fallback;
 }
 
 function bytesToBase64(bytes) {
   const chunkSize = 0x8000;
   const chunks = [];
-
   for (let i = 0; i < bytes.length; i += chunkSize) {
     chunks.push(
-      String.fromCharCode.apply(
-        null,
-        bytes.subarray(i, i + chunkSize)
-      )
+      String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize))
     );
   }
-
   return btoa(chunks.join(""));
 }
 
@@ -67,11 +65,7 @@ function detectImageMime(bytes) {
     return "image/png";
   }
 
-  if (
-    bytes[0] === 0xff &&
-    bytes[1] === 0xd8 &&
-    bytes[2] === 0xff
-  ) {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
     return "image/jpeg";
   }
 
@@ -88,11 +82,7 @@ function detectImageMime(bytes) {
     return "image/webp";
   }
 
-  if (
-    bytes[0] === 0x47 &&
-    bytes[1] === 0x49 &&
-    bytes[2] === 0x46
-  ) {
+  if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) {
     return "image/gif";
   }
 
@@ -119,32 +109,18 @@ function isValidTrueTypeFont(bytes) {
 
 async function loadBoldFont(ctx) {
   if (cachedBoldFont) {
-    return {
-      buffer: cachedBoldFont,
-      source: "memory-cache"
-    };
+    return { buffer: cachedBoldFont, source: "memory-cache" };
   }
 
   const cache = caches.default;
-
-  const cacheKey = new Request(
-    "https://font-cache.internal/roboto-bold-700.ttf"
-  );
-
+  const cacheKey = new Request("https://font-cache.internal/roboto-bold-700.ttf");
   const edgeCached = await cache.match(cacheKey);
 
   if (edgeCached) {
-    const bytes = new Uint8Array(
-      await edgeCached.arrayBuffer()
-    );
-
+    const bytes = new Uint8Array(await edgeCached.arrayBuffer());
     if (isValidTrueTypeFont(bytes)) {
       cachedBoldFont = bytes;
-
-      return {
-        buffer: cachedBoldFont,
-        source: "edge-cache"
-      };
+      return { buffer: cachedBoldFont, source: "edge-cache" };
     }
   }
 
@@ -154,8 +130,7 @@ async function loadBoldFont(ctx) {
     try {
       const res = await fetch(fontUrl, {
         headers: {
-          "User-Agent":
-            "Mozilla/5.0 (compatible; DiscordRankCardBot/2.1)"
+          "User-Agent": "Mozilla/5.0 (compatible; DiscordRankCardBot/2.1)"
         }
       });
 
@@ -164,10 +139,7 @@ async function loadBoldFont(ctx) {
         continue;
       }
 
-      const bytes = new Uint8Array(
-        await res.arrayBuffer()
-      );
-
+      const bytes = new Uint8Array(await res.arrayBuffer());
       if (!isValidTrueTypeFont(bytes)) {
         lastError = `Invalid TTF header from ${fontUrl}`;
         continue;
@@ -178,55 +150,34 @@ async function loadBoldFont(ctx) {
       const cacheResponse = new Response(bytes, {
         headers: {
           "Content-Type": "font/ttf",
-          "Cache-Control":
-            "public, max-age=31536000, immutable"
+          "Cache-Control": "public, max-age=31536000, immutable"
         }
       });
 
       if (ctx && typeof ctx.waitUntil === "function") {
-        ctx.waitUntil(
-          cache.put(cacheKey, cacheResponse)
-        );
+        ctx.waitUntil(cache.put(cacheKey, cacheResponse));
       }
 
-      return {
-        buffer: cachedBoldFont,
-        source: "network"
-      };
-
+      return { buffer: cachedBoldFont, source: "network" };
     } catch (err) {
       lastError = String(err);
     }
   }
 
-  throw new Error(
-    `Bold font loading failed: ${lastError}`
-  );
+  throw new Error(`Bold font loading failed: ${lastError}`);
 }
 
 function normalizeDiscordAvatarUrl(rawInput) {
   if (!rawInput) {
-    return {
-      ok: false,
-      status: "missing",
-      reason: "No avatar parameter provided"
-    };
+    return { ok: false, status: "missing", reason: "No avatar parameter provided" };
   }
 
-  const cleaned = String(rawInput)
-    .trim()
-    .replace(/^<|>$/g, "");
-
+  const cleaned = String(rawInput).trim().replace(/^<|>$/g, "");
   if (!cleaned) {
-    return {
-      ok: false,
-      status: "missing",
-      reason: "Empty avatar parameter"
-    };
+    return { ok: false, status: "missing", reason: "Empty avatar parameter" };
   }
 
   let parsed;
-
   try {
     parsed = new URL(cleaned);
   } catch {
@@ -256,19 +207,12 @@ function normalizeDiscordAvatarUrl(rawInput) {
     };
   }
 
-  const isDefaultEmbedAvatar =
-    /^\/embed\/avatars\/\d+\.png$/i.test(
-      parsed.pathname
-    );
+  const isDefaultEmbedAvatar = /^\/embed\/avatars\/\d+\.png$/i.test(parsed.pathname);
 
   if (isDefaultEmbedAvatar) {
     parsed.search = "";
   } else {
-    parsed.pathname = parsed.pathname.replace(
-      /\.(gif|webp|jpe?g)$/i,
-      ".png"
-    );
-
+    parsed.pathname = parsed.pathname.replace(/\.(gif|webp|jpe?g)$/i, ".png");
     parsed.searchParams.delete("format");
     parsed.searchParams.delete("quality");
     parsed.searchParams.set("size", "256");
@@ -282,8 +226,7 @@ function normalizeDiscordAvatarUrl(rawInput) {
 }
 
 async function fetchDiscordAvatar(rawInput) {
-  const normalized =
-    normalizeDiscordAvatarUrl(rawInput);
+  const normalized = normalizeDiscordAvatarUrl(rawInput);
 
   if (!normalized.ok) {
     return {
@@ -301,19 +244,15 @@ async function fetchDiscordAvatar(rawInput) {
     let response = null;
 
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      response = await fetch(
-        currentUrl.toString(),
-        {
-          method: "GET",
-          redirect: "manual",
-          headers: {
-            "User-Agent":
-              "Mozilla/5.0 (compatible; DiscordRankCardBot/2.1; +https://discord.com)",
-            "Accept":
-              "image/png,image/webp,image/jpeg,image/*;q=0.8"
-          }
+      response = await fetch(currentUrl.toString(), {
+        method: "GET",
+        redirect: "manual",
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (compatible; DiscordRankCardBot/2.1; +https://discord.com)",
+          "Accept": "image/png,image/webp,image/jpeg,image/*;q=0.8"
         }
-      );
+      });
 
       if (
         response.status >= 300 &&
@@ -330,10 +269,7 @@ async function fetchDiscordAvatar(rawInput) {
           };
         }
 
-        const nextUrl = new URL(
-          response.headers.get("location"),
-          currentUrl
-        );
+        const nextUrl = new URL(response.headers.get("location"), currentUrl);
 
         if (
           nextUrl.protocol !== "https:" ||
@@ -357,7 +293,6 @@ async function fetchDiscordAvatar(rawInput) {
 
     if (!response || !response.ok) {
       const code = response ? response.status : 0;
-
       return {
         dataUri: "",
         status: `http-${code}`,
@@ -367,9 +302,7 @@ async function fetchDiscordAvatar(rawInput) {
       };
     }
 
-    const bytes = new Uint8Array(
-      await response.arrayBuffer()
-    );
+    const bytes = new Uint8Array(await response.arrayBuffer());
 
     if (bytes.length === 0) {
       return {
@@ -416,14 +349,11 @@ async function fetchDiscordAvatar(rawInput) {
       mimeType,
       byteLength: bytes.length
     };
-
   } catch (err) {
     return {
       dataUri: "",
       status: "fetch-error",
-      reason: err instanceof Error
-        ? err.message
-        : String(err),
+      reason: err instanceof Error ? err.message : String(err),
       input: normalized.input,
       normalizedUrl: currentUrl.toString()
     };
@@ -435,64 +365,41 @@ export default {
     const reqUrl = new URL(request.url);
     const p = reqUrl.searchParams;
 
-    const rawName = (
-      p.get("name") || "Discord User"
-    ).slice(0, 30);
+    const rawNickname = (p.get("nickname") || "").trim();
+    const rawName = (p.get("name") || "").trim();
+    const rawUsernameClean = (p.get("username") || "username").replace(/^@+/, "").trim();
 
-    const rawUsername = (
-      p.get("username") || "username"
-    ).replace(/^@+/, "").slice(0, 32);
+    const displayNameSource =
+      rawNickname || rawName || rawUsernameClean || "Discord User";
 
-    const name = escapeXml(rawName);
-    const username = escapeXml(rawUsername);
+    const safeDisplayName = displayNameSource.slice(0, 30);
+    const safeUsername = (rawUsernameClean || "username").slice(0, 32);
 
-    const level = parsePositiveInt(
-      p.get("level"), 3
-    );
+    const name = escapeXml(safeDisplayName);
+    const username = escapeXml(safeUsername);
 
-    const xp = parsePositiveInt(
-      p.get("xp"), 168
-    );
+    const level = parsePositiveInt(p.get("level"), 3);
+    const xp = parsePositiveInt(p.get("xp"), 168);
+    const required = Math.max(1, parsePositiveInt(p.get("required"), 295));
+    const rank = parsePositiveInt(p.get("rank"), 6);
 
-    const required = Math.max(
-      1,
-      parsePositiveInt(p.get("required"), 295)
-    );
-
-    const rank = parsePositiveInt(
-      p.get("rank"), 6
-    );
-
-    const progressWidth =
-      Math.round(
-        700 * Math.min(1, xp / required) * 100
-      ) / 100;
-
-    const format = (
-      p.get("format") || "png"
-    ).toLowerCase();
-
+    const progressWidth = Math.round(700 * Math.min(1, xp / required) * 100) / 100;
+    const format = (p.get("format") || "png").toLowerCase();
     const isDebug = p.get("debug") === "1";
 
-    const avatarResult = await fetchDiscordAvatar(
-      p.get("avatar")
-    );
+    const avatarResult = await fetchDiscordAvatar(p.get("avatar"));
 
     if (isDebug) {
-      let fontDiag = {
-        status: "skipped-for-svg"
-      };
+      let fontDiag = { status: "skipped-for-svg" };
 
       if (format !== "svg") {
         try {
           const f = await loadBoldFont(ctx);
-
           fontDiag = {
             status: "ok",
             source: f.source,
             byteLength: f.buffer.length
           };
-
         } catch (err) {
           fontDiag = {
             status: "error",
@@ -509,17 +416,16 @@ export default {
               status: avatarResult.status,
               reason: avatarResult.reason,
               input: avatarResult.input,
-              normalizedUrl:
-                avatarResult.normalizedUrl,
-              mimeType:
-                avatarResult.mimeType || null,
-              byteLength:
-                avatarResult.byteLength || 0
+              normalizedUrl: avatarResult.normalizedUrl,
+              mimeType: avatarResult.mimeType || null,
+              byteLength: avatarResult.byteLength || 0
             },
             font: fontDiag,
             params: {
+              nickname: rawNickname,
               name: rawName,
-              username: rawUsername,
+              username: rawUsernameClean,
+              displayName: safeDisplayName,
               level,
               xp,
               required,
@@ -532,164 +438,83 @@ export default {
         ),
         {
           headers: {
-            "Content-Type":
-              "application/json; charset=utf-8",
+            "Content-Type": "application/json; charset=utf-8",
             "Cache-Control": "no-store"
           }
         }
       );
     }
 
-    const svg = `<svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="1000"
-      height="320"
-      viewBox="0 0 1000 320">
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg"
+  width="1000" height="320"
+  viewBox="0 0 1000 320">
 
-      <defs>
+  <defs>
+    <clipPath id="avatar">
+      <circle cx="135" cy="160" r="87"/>
+    </clipPath>
+  </defs>
 
-        <clipPath id="avatar">
-          <circle cx="135" cy="160" r="87"/>
-        </clipPath>
+  <rect x="14" y="14" width="972" height="292"
+    rx="30" fill="${CARD_BG}"
+    stroke="${CARD_STROKE}" stroke-width="3"/>
 
-        <clipPath id="progress">
-          <rect
-            x="260"
-            y="220"
-            width="${progressWidth}"
-            height="36"
-            rx="18"/>
-        </clipPath>
+  <circle cx="135" cy="160" r="90"
+    fill="${AVATAR_BG}" stroke="${ACCENT}"
+    stroke-width="5"/>
 
-      </defs>
+  ${
+    avatarResult.dataUri
+      ? `<image href="${avatarResult.dataUri}"
+          x="48" y="73"
+          width="174" height="174"
+          preserveAspectRatio="xMidYMid slice"
+          clip-path="url(#avatar)"/>`
+      : `<circle cx="135" cy="135" r="29"
+          fill="${ACCENT}"/>
+        <rect x="85" y="175" width="100"
+          height="45" rx="23" fill="${ACCENT}"/>`
+  }
 
-      <rect
-        x="2"
-        y="2"
-        width="996"
-        height="316"
-        rx="28"
-        fill="${BACKGROUND_COLOR}"
-        stroke="${THEME_COLOR}"
-        stroke-width="3"/>
+  <g font-family="Roboto, sans-serif" font-weight="700">
+    <text x="260" y="78"
+      font-size="36" fill="${TEXT}">${name}</text>
 
-      <circle
-        cx="135"
-        cy="160"
-        r="90"
-        fill="#171717"
-        stroke="${THEME_COLOR}"
-        stroke-width="5"/>
+    <text x="260" y="113"
+      font-size="21" fill="${SUBTEXT}">@${username}</text>
 
-      ${
-        avatarResult.dataUri
-          ? `<image
-              href="${avatarResult.dataUri}"
-              x="48"
-              y="73"
-              width="174"
-              height="174"
-              preserveAspectRatio="xMidYMid slice"
-              clip-path="url(#avatar)"/>`
-          : `<circle
-              cx="135"
-              cy="135"
-              r="29"
-              fill="${THEME_COLOR}"/>
+    <text x="785" y="155"
+      font-size="17" fill="${LABEL}"
+      text-anchor="middle">RANK</text>
 
-            <rect
-              x="85"
-              y="175"
-              width="100"
-              height="45"
-              rx="23"
-              fill="${THEME_COLOR}"/>`
-      }
+    <text x="785" y="193"
+      font-size="36" fill="${ACCENT}"
+      text-anchor="middle">#${rank}</text>
 
-      <g
-        font-family="Roboto, sans-serif"
-        font-weight="700">
+    <text x="920" y="155"
+      font-size="17" fill="${LABEL}"
+      text-anchor="middle">LEVEL</text>
 
-        <text
-          x="260"
-          y="75"
-          font-size="36"
-          fill="#FFFFFF">${name}</text>
+    <text x="920" y="193"
+      font-size="36" fill="${ACCENT}"
+      text-anchor="middle">${level}</text>
 
-        <text
-          x="260"
-          y="110"
-          font-size="21"
-          fill="#999999">@${username}</text>
+    <rect x="260" y="220" width="700"
+      height="36" rx="18" fill="${BAR_BG}"/>
 
-        <text
-          x="785"
-          y="155"
-          font-size="17"
-          fill="#AAAAAA"
-          text-anchor="middle">RANK</text>
+    <rect x="260" y="220" width="${progressWidth}"
+      height="36" rx="18" fill="${ACCENT}"/>
 
-        <text
-          x="785"
-          y="193"
-          font-size="36"
-          fill="${THEME_COLOR}"
-          text-anchor="middle">#${rank}</text>
-
-        <text
-          x="920"
-          y="155"
-          font-size="17"
-          fill="#AAAAAA"
-          text-anchor="middle">LEVEL</text>
-
-        <text
-          x="920"
-          y="193"
-          font-size="36"
-          fill="${THEME_COLOR}"
-          text-anchor="middle">${level}</text>
-
-        <rect
-          x="260"
-          y="220"
-          width="700"
-          height="36"
-          rx="18"
-          fill="#292929"/>
-
-        <rect
-          x="260"
-          y="220"
-          width="${progressWidth}"
-          height="36"
-          rx="18"
-          fill="${THEME_COLOR}"/>
-
-        <text
-          x="610"
-          y="244"
-          font-size="18"
-          fill="#FFFFFF"
-          text-anchor="middle">${xp} / ${required} XP</text>
-
-        <text
-          x="610"
-          y="244"
-          font-size="18"
-          fill="#0B0B0B"
-          text-anchor="middle"
-          clip-path="url(#progress)">${xp} / ${required} XP</text>
-
-      </g>
-
-    </svg>`;
+    <text x="610" y="244"
+      font-size="18" fill="${TEXT}"
+      text-anchor="middle">${xp} / ${required} XP</text>
+  </g>
+</svg>`;
 
     if (format === "svg") {
       return new Response(svg, {
         headers: {
-          "Content-Type":
-            "image/svg+xml; charset=utf-8",
+          "Content-Type": "image/svg+xml; charset=utf-8",
           "Cache-Control": "no-store",
           "X-Avatar-Status": avatarResult.status,
           "X-Avatar-Reason": avatarResult.reason
@@ -722,15 +547,12 @@ export default {
           "X-Font-Source": fontResult.source
         }
       });
-
     } catch (error) {
       return new Response(
         JSON.stringify(
           {
             error: "PNG Render Failed",
-            details: error instanceof Error
-              ? error.message
-              : String(error),
+            details: error instanceof Error ? error.message : String(error),
             avatarStatus: avatarResult.status,
             avatarReason: avatarResult.reason
           },
@@ -740,8 +562,7 @@ export default {
         {
           status: 500,
           headers: {
-            "Content-Type":
-              "application/json; charset=utf-8",
+            "Content-Type": "application/json; charset=utf-8",
             "Cache-Control": "no-store"
           }
         }
@@ -749,6 +570,4 @@ export default {
     }
   }
 };
-
 // Rank API v2.2
-// Pastel Gold Edition
