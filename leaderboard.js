@@ -113,7 +113,7 @@ export async function createLeaderboardResponse(request, ctx, deps) {
           <rect
             x="80"
             y="${y + 5}"
-            width="150"
+            width="142"
             height="25"/>
         </clipPath>
 
@@ -121,7 +121,7 @@ export async function createLeaderboardResponse(request, ctx, deps) {
           <rect
             x="80"
             y="${y + 30}"
-            width="116"
+            width="142"
             height="20"/>
         </clipPath>
       </defs>
@@ -161,20 +161,7 @@ export async function createLeaderboardResponse(request, ctx, deps) {
         y="${y + 43}"
         fill="#999999"
         font-size="12"
-        clip-path="url(#username-${i})">
-        @${shorten(
-          m.username.replace(/^@+/, ""),
-          14
-        )}
-      </text>
-
-      <text
-        x="201"
-        y="${y + 43}"
-        fill="#999999"
-        font-size="12">
-        · #${i + 1}
-      </text>
+        clip-path="url(#username-${i})">@${shorten(m.username.replace(/^@+/, ""), 10)} · #${i + 1}</text>
 
       <text
         x="300"
