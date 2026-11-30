@@ -1,10 +1,10 @@
-
 import { Resvg, initWasm } from "@resvg/resvg-wasm";
 import wasm from "@resvg/resvg-wasm/index_bg.wasm?module";
+import { createLeaderboardResponse } from "./leaderboard.js";
 
 let wasmReady;
 
-const VERSION = "5.0";
+const VERSION = "6.0";
 const ACCENT = "#FFE5A5";
 const CARD_BG = "#0B0B0B";
 const BAR_BG = "#292929";
@@ -26,6 +26,11 @@ const ALLOWED_HOSTS = new Set([
   "cdn.discordapp.com",
   "media.discordapp.net"
 ]);
+
+async function ensureWasm() {
+  wasmReady ??= initWasm(wasm);
+  await wasmReady;
+}
 
 function escapeXml(value) {
   return String(value).replace(/[&<>"']/g, c => ({
@@ -590,6 +595,22 @@ export default {
 
       const path = url.pathname.replace(/\/+$/, "") || "/";
 
+      // LEADERBOARD ENDPOINT
+
+      if (path === "/leaderboard") {
+        return await createLeaderboardResponse(
+          request,
+          ctx,
+          {
+            Resvg,
+            loadAvatar,
+            loadFont,
+            escapeXml,
+            ensureWasm
+          }
+        );
+      }
+
       let type;
 
       if (path === "/welcome") {
@@ -600,7 +621,12 @@ export default {
         return Response.json(
           {
             error: "Unknown endpoint",
-            endpoints: ["/", "/rank", "/welcome"]
+            endpoints: [
+              "/",
+              "/rank",
+              "/welcome",
+              "/leaderboard"
+            ]
           },
           { status: 404 }
         );
@@ -714,8 +740,7 @@ export default {
         });
       }
 
-      wasmReady ??= initWasm(wasm);
-      await wasmReady;
+      await ensureWasm();
 
       const renderer = new Resvg(svg, {
         font: {
@@ -755,7 +780,7 @@ export default {
   }
 };
 
-// Discord API v5.0
-// Rank & Welcome Cards
+// Discord API v6.0
+// Rank & Welcome & Leaderboard
 // Pastel Gold Edition
 // Developed for DartelX
