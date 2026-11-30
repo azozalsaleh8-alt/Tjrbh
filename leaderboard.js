@@ -113,15 +113,23 @@ export async function createLeaderboardResponse(request, ctx, deps) {
           <rect
             x="80"
             y="${y + 5}"
-            width="190"
-            height="48"/>
+            width="150"
+            height="25"/>
+        </clipPath>
+
+        <clipPath id="username-${i}">
+          <rect
+            x="80"
+            y="${y + 30}"
+            width="116"
+            height="20"/>
         </clipPath>
       </defs>
 
       <rect
         x="16"
         y="${y}"
-        width="348"
+        width="298"
         height="${ROW_HEIGHT}"
         rx="11"
         fill="none"
@@ -138,32 +146,38 @@ export async function createLeaderboardResponse(request, ctx, deps) {
 
       ${image}
 
-      <g clip-path="url(#text-${i})">
-
-        <text
-          x="80"
-          y="${y + 24}"
-          fill="#FFFFFF"
-          font-size="18"
-          font-weight="700">
-          ${shorten(m.name, 14)}
-        </text>
-
-        <text
-          x="80"
-          y="${y + 43}"
-          fill="#999999"
-          font-size="12">
-          @${shorten(
-            m.username.replace(/^@+/, ""),
-            19
-          )} · #${i + 1}
-        </text>
-
-      </g>
+      <text
+        x="80"
+        y="${y + 24}"
+        fill="#FFFFFF"
+        font-size="18"
+        font-weight="700"
+        clip-path="url(#text-${i})">
+        ${shorten(m.name, 11)}
+      </text>
 
       <text
-        x="350"
+        x="80"
+        y="${y + 43}"
+        fill="#999999"
+        font-size="12"
+        clip-path="url(#username-${i})">
+        @${shorten(
+          m.username.replace(/^@+/, ""),
+          14
+        )}
+      </text>
+
+      <text
+        x="201"
+        y="${y + 43}"
+        fill="#999999"
+        font-size="12">
+        · #${i + 1}
+      </text>
+
+      <text
+        x="300"
         y="${y + 35}"
         fill="${ACCENT}"
         font-size="20"
