@@ -15,9 +15,15 @@ export async function createLeaderboardResponse(request, ctx, deps) {
 
   for (let i = 1; i <= 10; i++) {
     const name = p.get(`n${i}`);
-    const level = Number(p.get(`l${i}`));
+    const rawLevel = p.get(`l${i}`);
+    const level = Number(rawLevel);
 
-    if (!name || !Number.isFinite(level)) continue;
+    if (
+      !name ||
+      rawLevel === null ||
+      rawLevel.trim() === "" ||
+      !Number.isFinite(level)
+    ) continue;
 
     members.push({
       name,
@@ -36,10 +42,25 @@ export async function createLeaderboardResponse(request, ctx, deps) {
 
   members.sort((a, b) => b.level - a.level);
 
-  const H = 200 + members.length * 62;
+  const ROW_START = 88;
+  const ROW_HEIGHT = 58;
+  const ROW_GAP = 8;
+  const ROW_STEP = ROW_HEIGHT + ROW_GAP;
+
+  const H =
+    ROW_START +
+    members.length * ROW_STEP -
+    ROW_GAP +
+    92;
 
   const avatars = await Promise.all(
-    members.map(m => loadAvatar(m.avatar))
+    members.map(async m => {
+      try {
+        return await loadAvatar(m.avatar);
+      } catch {
+        return { data: null };
+      }
+    })
   );
 
   function shorten(value, max) {
@@ -53,27 +74,28 @@ export async function createLeaderboardResponse(request, ctx, deps) {
   }
 
   const rows = members.map((m, i) => {
-    const y = 108 + i * 62;
+    const y = ROW_START + i * ROW_STEP;
+    const cy = y + 29;
     const id = `avatar-${i}`;
 
-    const image = avatars[i].data
+    const image = avatars[i]?.data
       ? `<image
           href="${avatars[i].data}"
-          x="21"
-          y="${y - 3}"
+          x="25"
+          y="${cy - 21}"
           width="42"
           height="42"
           preserveAspectRatio="xMidYMid slice"
           clip-path="url(#${id})"/>`
       : `<circle
-          cx="42"
-          cy="${y + 12}"
+          cx="46"
+          cy="${cy - 7}"
           r="7"
           fill="#999999"/>
         <rect
-          x="28"
-          y="${y + 21}"
-          width="28"
+          x="33"
+          y="${cy + 2}"
+          width="26"
           height="12"
           rx="6"
           fill="#999999"/>`;
@@ -82,57 +104,73 @@ export async function createLeaderboardResponse(request, ctx, deps) {
       <defs>
         <clipPath id="${id}">
           <circle
-            cx="42"
-            cy="${y + 18}"
+            cx="46"
+            cy="${cy}"
             r="21"/>
+        </clipPath>
+
+        <clipPath id="text-${i}">
+          <rect
+            x="80"
+            y="${y + 5}"
+            width="190"
+            height="48"/>
         </clipPath>
       </defs>
 
+      <rect
+        x="16"
+        y="${y}"
+        width="348"
+        height="${ROW_HEIGHT}"
+        rx="11"
+        fill="none"
+        stroke="${ACCENT}"
+        stroke-width="1.2"/>
+
       <circle
-        cx="42"
-        cy="${y + 18}"
-        r="23"
+        cx="46"
+        cy="${cy}"
+        r="22"
         fill="#171717"
         stroke="${ACCENT}"
-        stroke-width="2.5"/>
+        stroke-width="2"/>
 
       ${image}
 
-      <text
-        x="79"
-        y="${y + 14}"
-        fill="#FFFFFF"
-        font-size="18"
-        font-weight="700">
-        ${shorten(m.name, 14)}
-      </text>
+      <g clip-path="url(#text-${i})">
 
-      <text
-        x="79"
-        y="${y + 33}"
-        fill="#999999"
-        font-size="12">
-        @${shorten(m.username.replace(/^@+/, ""), 19)} · #${i + 1}
-      </text>
+        <text
+          x="80"
+          y="${y + 24}"
+          fill="#FFFFFF"
+          font-size="18"
+          font-weight="700">
+          ${shorten(m.name, 14)}
+        </text>
+
+        <text
+          x="80"
+          y="${y + 43}"
+          fill="#999999"
+          font-size="12">
+          @${shorten(
+            m.username.replace(/^@+/, ""),
+            19
+          )} · #${i + 1}
+        </text>
+
+      </g>
 
       <text
         x="350"
-        y="${y + 24}"
+        y="${y + 35}"
         fill="${ACCENT}"
         font-size="20"
         font-weight="700"
         text-anchor="end">
         Lvl ${m.level}
       </text>
-
-      ${i < members.length - 1
-        ? `<line
-            x1="20"
-            x2="360"
-            y1="${y + 49}"
-            y2="${y + 49}"
-            stroke="#252525"/>`
-        : ""}
     `;
   }).join("");
 
@@ -162,20 +200,24 @@ export async function createLeaderboardResponse(request, ctx, deps) {
           fill="${BG}"/>
 
         <path
-          d="M0 0H170C95 18 100 65 0 93Z"
+          d="M0 0H145C81 15 85 55 0 79Z"
           fill="${ACCENT}"/>
 
         <path
-          d="M0 0H115C65 15 65 44 0 56Z"
+          d="M0 0H98C55 13 55 37 0 48Z"
           fill="#FFFFFF"/>
 
-        <path
-          d="M380 ${H}H210C285 ${H - 18} 280 ${H - 65} 380 ${H - 93}Z"
-          fill="${ACCENT}"/>
+        <g transform="translate(380 ${H}) rotate(180)">
 
-        <path
-          d="M380 ${H}H265C315 ${H - 15} 315 ${H - 44} 380 ${H - 56}Z"
-          fill="#FFFFFF"/>
+          <path
+            d="M0 0H145C81 15 85 55 0 79Z"
+            fill="${ACCENT}"/>
+
+          <path
+            d="M0 0H98C55 13 55 37 0 48Z"
+            fill="#FFFFFF"/>
+
+        </g>
 
         <g font-family="Roboto, Noto Sans Arabic, sans-serif">
 
