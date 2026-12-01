@@ -75,25 +75,26 @@ export async function createLeaderboardResponse(request, ctx, deps) {
 
   const rows = members.map((m, i) => {
     const y = ROW_START + i * ROW_STEP;
-    const cy = y + 29;
+    const cx = 48;
+    const cy = y + 26;
     const id = `avatar-${i}`;
 
     const image = avatars[i]?.data
       ? `<image
           href="${avatars[i].data}"
-          x="25"
-          y="${cy - 21}"
-          width="42"
-          height="42"
+          x="${cx - 20}"
+          y="${cy - 20}"
+          width="40"
+          height="40"
           preserveAspectRatio="xMidYMid slice"
           clip-path="url(#${id})"/>`
       : `<circle
-          cx="46"
+          cx="${cx}"
           cy="${cy - 7}"
           r="7"
           fill="#999999"/>
         <rect
-          x="33"
+          x="${cx - 13}"
           y="${cy + 2}"
           width="26"
           height="12"
@@ -104,24 +105,24 @@ export async function createLeaderboardResponse(request, ctx, deps) {
       <defs>
         <clipPath id="${id}">
           <circle
-            cx="46"
+            cx="${cx}"
             cy="${cy}"
-            r="21"/>
+            r="20"/>
         </clipPath>
 
         <clipPath id="text-${i}">
           <rect
-            x="80"
+            x="83"
             y="${y + 5}"
-            width="142"
+            width="139"
             height="25"/>
         </clipPath>
 
         <clipPath id="username-${i}">
           <rect
-            x="80"
+            x="83"
             y="${y + 30}"
-            width="142"
+            width="139"
             height="20"/>
         </clipPath>
       </defs>
@@ -134,44 +135,56 @@ export async function createLeaderboardResponse(request, ctx, deps) {
         rx="11"
         fill="none"
         stroke="${ACCENT}"
-        stroke-width="1.2"/>
+        stroke-width="0.9"/>
 
       <circle
-        cx="46"
+        cx="${cx}"
         cy="${cy}"
-        r="22"
+        r="21"
         fill="#171717"
         stroke="${ACCENT}"
-        stroke-width="2"/>
+        stroke-width="1.8"/>
 
       ${image}
 
+      <rect
+        x="${cx - 15}"
+        y="${y + 40}"
+        width="30"
+        height="15"
+        rx="5"
+        fill="${ACCENT}"/>
+
       <text
-        x="80"
+        x="${cx}"
+        y="${y + 51}"
+        fill="${BG}"
+        font-size="10"
+        font-weight="700"
+        text-anchor="middle">#${i + 1}</text>
+
+      <text
+        x="83"
         y="${y + 24}"
         fill="#FFFFFF"
         font-size="18"
         font-weight="700"
-        clip-path="url(#text-${i})">
-        ${shorten(m.name, 11)}
-      </text>
+        clip-path="url(#text-${i})">${shorten(m.name, 11)}</text>
 
       <text
-        x="80"
+        x="83"
         y="${y + 43}"
         fill="#999999"
         font-size="12"
-        clip-path="url(#username-${i})">@${shorten(m.username.replace(/^@+/, ""), 10)} · #${i + 1}</text>
+        clip-path="url(#username-${i})">@${shorten(m.username.replace(/^@+/, ""), 16)}</text>
 
       <text
-        x="300"
+        x="296"
         y="${y + 35}"
         fill="${ACCENT}"
         font-size="20"
         font-weight="700"
-        text-anchor="end">
-        Lvl ${m.level}
-      </text>
+        text-anchor="end">Lvl ${m.level}</text>
     `;
   }).join("");
 
@@ -228,9 +241,7 @@ export async function createLeaderboardResponse(request, ctx, deps) {
             fill="${ACCENT}"
             font-size="25"
             font-weight="700"
-            text-anchor="middle">
-            Leaderboard
-          </text>
+            text-anchor="middle">Leaderboard</text>
 
           ${rows}
 
