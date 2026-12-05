@@ -1,5 +1,16 @@
-const ACCENT = "#FFE5A5";
+
+const ACCENT = "#FB923C";
 const BG = "#0B0B0B";
+
+const TITLE = ACCENT;
+const NAME = "#FFFFFF";
+const USERNAME = "#999999";
+const LEVEL_LABEL = "#FFFFFF";
+const LEVEL_NUMBER = ACCENT;
+const RANK_TEXT = BG;
+const RANK_BG = ACCENT;
+const AVATAR_BORDER = ACCENT;
+const ICON_COLOR = ACCENT;
 
 export async function createLeaderboardResponse(request, ctx, deps) {
   const {
@@ -13,6 +24,7 @@ export async function createLeaderboardResponse(request, ctx, deps) {
   const p = new URL(request.url).searchParams;
   const members = [];
 
+  // Collect up to 10 members
   for (let i = 1; i <= 10; i++) {
     const name = p.get(`n${i}`);
     const rawLevel = p.get(`l${i}`);
@@ -40,19 +52,22 @@ export async function createLeaderboardResponse(request, ctx, deps) {
     );
   }
 
+  // Sort members by level
   members.sort((a, b) => b.level - a.level);
 
-  const ROW_START = 88;
-  const ROW_HEIGHT = 58;
-  const ROW_GAP = 8;
+  // Layout
+  const ROW_START = 76;
+  const ROW_HEIGHT = 62;
+  const ROW_GAP = 10;
   const ROW_STEP = ROW_HEIGHT + ROW_GAP;
 
   const H =
     ROW_START +
     members.length * ROW_STEP -
     ROW_GAP +
-    92;
+    28;
 
+  // Load avatars
   const avatars = await Promise.all(
     members.map(async m => {
       try {
@@ -63,6 +78,7 @@ export async function createLeaderboardResponse(request, ctx, deps) {
     })
   );
 
+  // Shorten long names
   function shorten(value, max) {
     const chars = Array.from(String(value));
 
@@ -73,10 +89,34 @@ export async function createLeaderboardResponse(request, ctx, deps) {
     );
   }
 
+  // Filled Trophy SVG
+  const trophy = `
+    <g
+      transform="translate(82 30)"
+      stroke="${ICON_COLOR}"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round">
+
+      <path
+        d="M7 3H17V10A5 5 0 0 1 7 10Z"
+        fill="${ICON_COLOR}"/>
+
+      <path
+        d="M7 5H3V8A4 4 0 0 0 7 12
+           M17 5H21V8A4 4 0 0 1 17 12
+           M12 15V21
+           M7 21H17"
+        fill="none"/>
+
+    </g>
+  `;
+
+  // Generate member rows
   const rows = members.map((m, i) => {
     const y = ROW_START + i * ROW_STEP;
     const cx = 48;
-    const cy = y + 26;
+    const cy = y + 27;
     const id = `avatar-${i}`;
 
     const image = avatars[i]?.data
@@ -92,14 +132,15 @@ export async function createLeaderboardResponse(request, ctx, deps) {
           cx="${cx}"
           cy="${cy - 7}"
           r="7"
-          fill="#999999"/>
+          fill="${USERNAME}"/>
+
         <rect
           x="${cx - 13}"
           y="${cy + 2}"
           width="26"
           height="12"
           rx="6"
-          fill="#999999"/>`;
+          fill="${USERNAME}"/>`;
 
     return `
       <defs>
@@ -114,7 +155,7 @@ export async function createLeaderboardResponse(request, ctx, deps) {
           <rect
             x="83"
             y="${y + 5}"
-            width="139"
+            width="170"
             height="25"/>
         </clipPath>
 
@@ -122,72 +163,79 @@ export async function createLeaderboardResponse(request, ctx, deps) {
           <rect
             x="83"
             y="${y + 30}"
-            width="139"
+            width="170"
             height="20"/>
         </clipPath>
       </defs>
 
+      <!-- Member border -->
       <rect
         x="16"
         y="${y}"
-        width="298"
+        width="348"
         height="${ROW_HEIGHT}"
         rx="11"
         fill="none"
         stroke="${ACCENT}"
         stroke-width="0.9"/>
 
+      <!-- Avatar border -->
       <circle
         cx="${cx}"
         cy="${cy}"
         r="21"
         fill="#171717"
-        stroke="${ACCENT}"
+        stroke="${AVATAR_BORDER}"
         stroke-width="1.8"/>
 
       ${image}
 
+      <!-- Rank background -->
       <rect
         x="${cx - 15}"
-        y="${y + 40}"
+        y="${y + 43}"
         width="30"
         height="15"
         rx="5"
-        fill="${ACCENT}"/>
+        fill="${RANK_BG}"/>
 
+      <!-- Rank number -->
       <text
         x="${cx}"
-        y="${y + 51}"
-        fill="${BG}"
+        y="${y + 54}"
+        fill="${RANK_TEXT}"
         font-size="10"
         font-weight="700"
         text-anchor="middle">#${i + 1}</text>
 
+      <!-- Display name -->
       <text
         x="83"
-        y="${y + 24}"
-        fill="#FFFFFF"
+        y="${y + 25}"
+        fill="${NAME}"
         font-size="18"
         font-weight="700"
         clip-path="url(#text-${i})">${shorten(m.name, 11)}</text>
 
+      <!-- Username -->
       <text
         x="83"
-        y="${y + 43}"
-        fill="#999999"
+        y="${y + 44}"
+        fill="${USERNAME}"
         font-size="12"
         clip-path="url(#username-${i})">@${shorten(m.username.replace(/^@+/, ""), 16)}</text>
 
+      <!-- Level -->
       <text
-        x="296"
-        y="${y + 35}"
-        fill="${ACCENT}"
+        x="345"
+        y="${y + 36}"
         font-size="20"
         font-weight="700"
-        text-anchor="end">Lvl ${m.level}</text>
+        text-anchor="end"><tspan fill="${LEVEL_LABEL}">Lvl </tspan><tspan fill="${LEVEL_NUMBER}">${m.level}</tspan></text>
     `;
   }).join("");
 
+  // Main SVG
   const svg = `
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -208,37 +256,21 @@ export async function createLeaderboardResponse(request, ctx, deps) {
 
       <g clip-path="url(#card)">
 
+        <!-- Background -->
         <rect
           width="380"
           height="${H}"
           fill="${BG}"/>
 
-        <path
-          d="M0 0H145C81 15 85 55 0 79Z"
-          fill="${ACCENT}"/>
-
-        <path
-          d="M0 0H98C55 13 55 37 0 48Z"
-          fill="#FFFFFF"/>
-
-        <g transform="translate(380 ${H}) rotate(180)">
-
-          <path
-            d="M0 0H145C81 15 85 55 0 79Z"
-            fill="${ACCENT}"/>
-
-          <path
-            d="M0 0H98C55 13 55 37 0 48Z"
-            fill="#FFFFFF"/>
-
-        </g>
-
         <g font-family="Roboto, Noto Sans Arabic, sans-serif">
 
+          ${trophy}
+
+          <!-- Leaderboard title -->
           <text
-            x="190"
-            y="55"
-            fill="${ACCENT}"
+            x="205"
+            y="52"
+            fill="${TITLE}"
             font-size="25"
             font-weight="700"
             text-anchor="middle">Leaderboard</text>
@@ -249,6 +281,7 @@ export async function createLeaderboardResponse(request, ctx, deps) {
 
       </g>
 
+      <!-- Outer border -->
       <rect
         x="1.5"
         y="1.5"
@@ -262,6 +295,7 @@ export async function createLeaderboardResponse(request, ctx, deps) {
     </svg>
   `;
 
+  // SVG response
   if (p.get("format") === "svg") {
     return new Response(svg, {
       headers: {
@@ -271,6 +305,7 @@ export async function createLeaderboardResponse(request, ctx, deps) {
     });
   }
 
+  // Load fonts
   const fonts = await Promise.all([
     loadFont("english", ctx),
     loadFont("arabic", ctx)
@@ -278,6 +313,7 @@ export async function createLeaderboardResponse(request, ctx, deps) {
 
   await ensureWasm();
 
+  // Render PNG
   const renderer = new Resvg(svg, {
     font: {
       fontBuffers: fonts,
