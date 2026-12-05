@@ -1,5 +1,5 @@
 
-const ACCENT = "#FB923C";
+const ACCENT = "#A46A4E";
 const BG = "#0B0B0B";
 
 const TITLE = ACCENT;
@@ -10,7 +10,6 @@ const LEVEL_NUMBER = ACCENT;
 const RANK_TEXT = BG;
 const RANK_BG = ACCENT;
 const AVATAR_BORDER = ACCENT;
-const ICON_COLOR = ACCENT;
 
 export async function createLeaderboardResponse(request, ctx, deps) {
   const {
@@ -88,29 +87,6 @@ export async function createLeaderboardResponse(request, ctx, deps) {
         : chars.join("")
     );
   }
-
-  // Filled Trophy SVG
-  const trophy = `
-    <g
-      transform="translate(82 30)"
-      stroke="${ICON_COLOR}"
-      stroke-width="1.8"
-      stroke-linecap="round"
-      stroke-linejoin="round">
-
-      <path
-        d="M7 3H17V10A5 5 0 0 1 7 10Z"
-        fill="${ICON_COLOR}"/>
-
-      <path
-        d="M7 5H3V8A4 4 0 0 0 7 12
-           M17 5H21V8A4 4 0 0 1 17 12
-           M12 15V21
-           M7 21H17"
-        fill="none"/>
-
-    </g>
-  `;
 
   // Generate member rows
   const rows = members.map((m, i) => {
@@ -264,11 +240,9 @@ export async function createLeaderboardResponse(request, ctx, deps) {
 
         <g font-family="Roboto, Noto Sans Arabic, sans-serif">
 
-          ${trophy}
-
-          <!-- Leaderboard title -->
+          <!-- Centered leaderboard title -->
           <text
-            x="205"
+            x="190"
             y="52"
             fill="${TITLE}"
             font-size="25"
@@ -332,3 +306,6 @@ export async function createLeaderboardResponse(request, ctx, deps) {
     }
   });
 }
+
+// DartelX Leaderboard
+// Brown Edition
