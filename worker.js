@@ -1,11 +1,12 @@
+
 import { Resvg, initWasm } from "@resvg/resvg-wasm";
 import wasm from "@resvg/resvg-wasm/index_bg.wasm?module";
 import { createLeaderboardResponse } from "./leaderboard.js";
 
 let wasmReady;
 
-const VERSION = "6.0";
-const ACCENT = "#FFE5A5";
+const VERSION = "6.1";
+const ACCENT = "#A46A4E";
 const CARD_BG = "#0B0B0B";
 const BAR_BG = "#292929";
 
@@ -481,22 +482,6 @@ function createWelcomeCard({
         height="300"
         fill="${CARD_BG}"/>
 
-      <path
-        d="M0 0H170C95 18 100 65 0 93Z"
-        fill="${ACCENT}"/>
-
-      <path
-        d="M0 0H115C65 15 65 44 0 56Z"
-        fill="#FFFFFF"/>
-
-      <path
-        d="M600 300H430C505 282 500 235 600 207Z"
-        fill="${ACCENT}"/>
-
-      <path
-        d="M600 300H485C535 285 535 256 600 244Z"
-        fill="#FFFFFF"/>
-
       <circle
         cx="300"
         cy="89"
@@ -780,7 +765,7 @@ export default {
   }
 };
 
-// Discord API v6.0
+// Discord API v6.1
 // Rank & Welcome & Leaderboard
-// Pastel Gold Edition
+// Brown Edition
 // Developed for DartelX
