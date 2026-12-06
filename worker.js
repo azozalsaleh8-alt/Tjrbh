@@ -7,6 +7,10 @@ import {
 } from "./leaderboard.js";
 
 import {
+  createWheelResponse
+} from "./wheel.js";
+
+import {
   VERSION,
   card,
   portrait,
@@ -498,6 +502,22 @@ export default {
       const path =
         url.pathname.replace(/\/+$/, "") || "/";
 
+      // ==================================
+      // WHEEL OF FORTUNE
+      // ==================================
+
+      if (path === "/wheel") {
+        return await createWheelResponse(
+          request,
+          ctx,
+          deps
+        );
+      }
+
+      // ==================================
+      // LEADERBOARD
+      // ==================================
+
       if (path === "/leaderboard") {
         return await createLeaderboardResponse(
           request,
@@ -505,6 +525,10 @@ export default {
           deps
         );
       }
+
+      // ==================================
+      // RANK & WELCOME
+      // ==================================
 
       const type =
         path === "/welcome"
@@ -521,7 +545,8 @@ export default {
               "/",
               "/rank",
               "/welcome",
-              "/leaderboard"
+              "/leaderboard",
+              "/wheel"
             ]
           },
           { status: 404 }
@@ -663,5 +688,5 @@ export default {
 
 // Discord API v7.0
 // Mocha Luxury Borderless
-// Rank & Welcome & Leaderboard
+// Rank & Welcome & Leaderboard & Wheel
 // Developed for DartelX
