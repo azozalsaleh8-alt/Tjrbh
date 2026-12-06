@@ -1,38 +1,29 @@
 
-const ACCENT = "#A46A4E";
-const BG = "#0B0B0B";
+import {
+  card,
+  portrait,
+  text,
+  clipped,
+  render
+} from "./mocha.js";
 
-const TITLE = ACCENT;
-const NAME = "#FFFFFF";
-const USERNAME = "#999999";
-const LEVEL_LABEL = "#FFFFFF";
-const LEVEL_NUMBER = ACCENT;
-const RANK_TEXT = BG;
-const RANK_BG = ACCENT;
-const AVATAR_BORDER = ACCENT;
-
-export async function createLeaderboardResponse(request, ctx, deps) {
-  const {
-    Resvg,
-    loadAvatar,
-    loadFont,
-    escapeXml,
-    ensureWasm
-  } = deps;
-
+export async function createLeaderboardResponse(
+  request,
+  ctx,
+  deps
+) {
   const p = new URL(request.url).searchParams;
   const members = [];
 
-  // Collect up to 10 members
   for (let i = 1; i <= 10; i++) {
     const name = p.get(`n${i}`);
-    const rawLevel = p.get(`l${i}`);
-    const level = Number(rawLevel);
+    const raw = p.get(`l${i}`);
+    const level = Number(raw);
 
     if (
       !name ||
-      rawLevel === null ||
-      rawLevel.trim() === "" ||
+      raw === null ||
+      !raw.trim() ||
       !Number.isFinite(level)
     ) continue;
 
@@ -51,261 +42,167 @@ export async function createLeaderboardResponse(request, ctx, deps) {
     );
   }
 
-  // Sort members by level
   members.sort((a, b) => b.level - a.level);
 
-  // Layout
-  const ROW_START = 76;
-  const ROW_HEIGHT = 62;
-  const ROW_GAP = 10;
-  const ROW_STEP = ROW_HEIGHT + ROW_GAP;
-
-  const H =
-    ROW_START +
-    members.length * ROW_STEP -
-    ROW_GAP +
-    28;
-
-  // Load avatars
   const avatars = await Promise.all(
-    members.map(async m => {
-      try {
-        return await loadAvatar(m.avatar);
-      } catch {
-        return { data: null };
-      }
-    })
+    members.map(m =>
+      deps.loadAvatar(m.avatar)
+        .catch(() => ({ data: "" }))
+    )
   );
 
-  // Shorten long names
-  function shorten(value, max) {
-    const chars = Array.from(String(value));
+  const short = (s, n) => {
+    const a = Array.from(s);
 
-    return escapeXml(
-      chars.length > max
-        ? chars.slice(0, max - 1).join("") + "…"
-        : chars.join("")
+    return deps.escapeXml(
+      a.length > n
+        ? a.slice(0, n - 1).join("") + "…"
+        : s
     );
-  }
+  };
 
-  // Generate member rows
   const rows = members.map((m, i) => {
-    const y = ROW_START + i * ROW_STEP;
-    const cx = 48;
-    const cy = y + 27;
-    const id = `avatar-${i}`;
+    const medal = [
+      "gold",
+      "silver",
+      "bronze"
+    ][i];
 
-    const image = avatars[i]?.data
-      ? `<image
-          href="${avatars[i].data}"
-          x="${cx - 20}"
-          y="${cy - 20}"
-          width="40"
-          height="40"
-          preserveAspectRatio="xMidYMid slice"
-          clip-path="url(#${id})"/>`
-      : `<circle
-          cx="${cx}"
-          cy="${cy - 7}"
-          r="7"
-          fill="${USERNAME}"/>
+    const color = [
+      "#FFE5A5",
+      "#E5E7EB",
+      "#E6AD82"
+    ][i] || "#E5BEA0";
 
-        <rect
-          x="${cx - 13}"
-          y="${cy + 2}"
-          width="26"
-          height="12"
-          rx="6"
-          fill="${USERNAME}"/>`;
+    const stroke = [
+      "#D4AF37",
+      "#BFC5CE",
+      "#CD8B56"
+    ][i] || "#A46A4E";
 
     return `
-      <defs>
-        <clipPath id="${id}">
-          <circle
-            cx="${cx}"
-            cy="${cy}"
-            r="20"/>
-        </clipPath>
+      <g transform="translate(26 ${84 + i * 58})">
 
-        <clipPath id="text-${i}">
-          <rect
-            x="83"
-            y="${y + 5}"
-            width="170"
-            height="25"/>
-        </clipPath>
+        <rect
+          width="628"
+          height="50"
+          rx="12"
+          fill="${i < 3 || i % 2 ? "#302019" : "#38251C"}"
+          stroke="${stroke}"
+          stroke-opacity="${i < 3 ? .9 : .45}"
+          stroke-width="${i < 3 ? 1.5 : 1}"/>
 
-        <clipPath id="username-${i}">
-          <rect
-            x="83"
-            y="${y + 30}"
-            width="170"
-            height="20"/>
-        </clipPath>
-      </defs>
+        ${portrait(
+          "av" + i,
+          30,
+          25,
+          18,
+          avatars[i].data,
+          stroke,
+          1.5
+        )}
 
-      <!-- Member border -->
-      <rect
-        x="16"
-        y="${y}"
-        width="348"
-        height="${ROW_HEIGHT}"
-        rx="11"
-        fill="none"
-        stroke="${ACCENT}"
-        stroke-width="0.9"/>
+        ${clipped(
+          "nm" + i,
+          65,
+          2,
+          380,
+          46,
 
-      <!-- Avatar border -->
-      <circle
-        cx="${cx}"
-        cy="${cy}"
-        r="21"
-        fill="#171717"
-        stroke="${AVATAR_BORDER}"
-        stroke-width="1.8"/>
+          text(
+            65,
+            22,
+            short(m.name, 30),
+            16,
+            `font-weight="700" fill="${color}"`
+          ) +
 
-      ${image}
+          text(
+            65,
+            37,
+            "@" + short(
+              m.username.replace(/^@+/, ""),
+              32
+            ),
+            11,
+            'fill="#C69C82"'
+          )
+        )}
 
-      <!-- Rank background -->
-      <rect
-        x="${cx - 15}"
-        y="${y + 43}"
-        width="30"
-        height="15"
-        rx="5"
-        fill="${RANK_BG}"/>
+        ${text(
+          512,
+          30,
+          "LEVEL",
+          12,
+          'text-anchor="end"'
+        )}
 
-      <!-- Rank number -->
-      <text
-        x="${cx}"
-        y="${y + 54}"
-        fill="${RANK_TEXT}"
-        font-size="10"
-        font-weight="700"
-        text-anchor="middle">#${i + 1}</text>
+        ${text(
+          556,
+          32,
+          m.level,
+          23,
+          `text-anchor="end"
+           font-weight="700"
+           fill="${color}"`
+        )}
 
-      <!-- Display name -->
-      <text
-        x="83"
-        y="${y + 25}"
-        fill="${NAME}"
-        font-size="18"
-        font-weight="700"
-        clip-path="url(#text-${i})">${shorten(m.name, 11)}</text>
+        <rect
+          x="574"
+          y="10"
+          width="40"
+          height="30"
+          rx="8"
+          fill="${medal
+            ? `url(#${medal})`
+            : "#654536"}"/>
 
-      <!-- Username -->
-      <text
-        x="83"
-        y="${y + 44}"
-        fill="${USERNAME}"
-        font-size="12"
-        clip-path="url(#username-${i})">@${shorten(m.username.replace(/^@+/, ""), 16)}</text>
+        ${text(
+          594,
+          30,
+          "#" + (i + 1),
+          13,
+          `text-anchor="middle"
+           font-weight="700"
+           fill="${medal
+             ? "#302019"
+             : "#E5BEA0"}"`
+        )}
 
-      <!-- Level -->
-      <text
-        x="345"
-        y="${y + 36}"
-        font-size="20"
-        font-weight="700"
-        text-anchor="end"><tspan fill="${LEVEL_LABEL}">Lvl </tspan><tspan fill="${LEVEL_NUMBER}">${m.level}</tspan></text>
+      </g>
     `;
   }).join("");
 
-  // Main SVG
-  const svg = `
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="760"
-      height="${H * 2}"
-      viewBox="0 0 380 ${H}">
+  const svg = card(
+    108 + members.length * 58,
 
-      <defs>
-        <clipPath id="card">
-          <rect
-            x="2"
-            y="2"
-            width="376"
-            height="${H - 4}"
-            rx="12"/>
-        </clipPath>
-      </defs>
+    text(
+      340,
+      44,
+      "Leaderboard",
+      29,
+      'text-anchor="middle" font-weight="700"'
+    ) +
 
-      <g clip-path="url(#card)">
+    text(
+      340,
+      64,
+      "TOP MEMBERS",
+      11,
+      'text-anchor="middle" letter-spacing="3" fill="#C69C82"'
+    ) +
 
-        <!-- Background -->
-        <rect
-          width="380"
-          height="${H}"
-          fill="${BG}"/>
+    rows
+  );
 
-        <g font-family="Roboto, Noto Sans Arabic, sans-serif">
-
-          <!-- Centered leaderboard title -->
-          <text
-            x="190"
-            y="52"
-            fill="${TITLE}"
-            font-size="25"
-            font-weight="700"
-            text-anchor="middle">Leaderboard</text>
-
-          ${rows}
-
-        </g>
-
-      </g>
-
-      <!-- Outer border -->
-      <rect
-        x="1.5"
-        y="1.5"
-        width="377"
-        height="${H - 3}"
-        rx="12"
-        fill="none"
-        stroke="${ACCENT}"
-        stroke-width="2"/>
-
-    </svg>
-  `;
-
-  // SVG response
-  if (p.get("format") === "svg") {
-    return new Response(svg, {
-      headers: {
-        "Content-Type": "image/svg+xml; charset=utf-8",
-        "Cache-Control": "no-store"
-      }
-    });
-  }
-
-  // Load fonts
-  const fonts = await Promise.all([
-    loadFont("english", ctx),
-    loadFont("arabic", ctx)
-  ]);
-
-  await ensureWasm();
-
-  // Render PNG
-  const renderer = new Resvg(svg, {
-    font: {
-      fontBuffers: fonts,
-      loadSystemFonts: false,
-      defaultFontFamily: "Roboto"
-    }
-  });
-
-  const png = renderer.render().asPng();
-
-  return new Response(png, {
-    headers: {
-      "Content-Type": "image/png",
-      "Cache-Control": "no-store",
-      "X-Card-Type": "leaderboard"
-    }
-  });
+  return render(
+    svg,
+    p,
+    ctx,
+    deps,
+    "leaderboard"
+  );
 }
 
 // DartelX Leaderboard
-// Brown Edition
+// Mocha Luxury Borderless v7.0
