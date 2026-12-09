@@ -1,1 +1,13 @@
-{"name":"discord-api","main":"worker.js","compatibility_date":"2026-11-29"}
+
+{
+  "name": "discord-api",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-29",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "discord-db",
+      "database_id": "6ad06098-b5ed-4275-81f1-d867698b0a94"
+    }
+  ]
+}
