@@ -1,5 +1,5 @@
 {
-  "name": "rush-welcome",
+  "name": "discord-api",
   "main": "worker.js",
   "compatibility_date": "2026-12-19",
   "assets": { "directory": "./public", "binding": "ASSETS" },
