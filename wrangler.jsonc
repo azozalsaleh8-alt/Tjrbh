@@ -1,13 +1,8 @@
-
 {
-  "name": "discord-api",
+  "name": "rush-welcome",
   "main": "worker.js",
-  "compatibility_date": "2026-11-29",
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "discord-db",
-      "database_id": "6ad06098-b5ed-4275-81f1-d867698b0a94"
-    }
-  ]
+  "compatibility_date": "2026-12-19",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "INVITES", "class_name": "InviteTracker" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["InviteTracker"] }]
 }
